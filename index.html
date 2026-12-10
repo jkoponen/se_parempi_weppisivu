@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Päässälaskut (kokonaisluvut)</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f4f4f9;
+        }
+        .card {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 380px;
+        }
+        .lauseke {
+            font-size: 1.9rem;
+            font-weight: bold;
+            margin: 1.5rem 0;
+            letter-spacing: 1px;
+        }
+        input {
+            font-size: 1.5rem;
+            padding: 0.5rem;
+            width: 130px;
+            text-align: center;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+        }
+        button {
+            font-size: 1.1rem;
+            padding: 0.6rem 1.2rem;
+            margin-top: 1rem;
+            cursor: pointer;
+            background-color: #0066cc;
+            color: white;
+            border: none;
+            border-radius: 8px;
+        }
+        button:hover { background-color: #0052a3; }
+        .palaute {
+            margin-top: 1.5rem;
+            font-weight: bold;
+            min-height: 1.5rem;
+        }
+        .oikein { color: #2e7d32; }
+        .vaarin { color: #c62828; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Kokonaislukujen laskujärjestys</h2>
+    <div id="lauseke" class="lauseke"></div>
+    <input type="number" id="vastaus" placeholder="?" autofocus>
+    <br>
+    <button onclick="tarkista()">Tarkista</button>
+    <button onclick="uusiTehtava()" style="background-color: #666;">Ohita</button>
+    <div id="palaute" class="palaute"></div>
+</div>
+
+<script>
+    let oikeaVastaus = 0;
+
+    // Arpoo kokonaisluvun väliltä [min, max], mutta ei koskaan nollaa
+    function arvoLuku(min, max) {
+        let luku = 0;
+        while (luku === 0) {
+            luku = Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+        return luku;
+    }
+
+    // Lisää sulut negatiivisen luvun ympärille (paitsi jos se on lausekkeen ensimmäinen luku)
+    function muotoile(luku, onEnsimmainen = false) {
+        if (luku < 0 && !onEnsimmainen) {
+            return `(${luku})`;
+        }
+        return `${luku}`;
+    }
+
+    function uusiTehtava() {
+        document.getElementById('vastaus').value = '';
+        document.getElementById('palaute').textContent = '';
+        document.getElementById('vastaus').focus();
+
+        const tyyppi = arvoLuku(1, 3);
+        let nayttoLauseke = '';
+
+        if (tyyppi === 1) {
+            // Tyyppi 1: a · b + c  tai  a · b - c
+            const a = arvoLuku(-9, 9);
+            const b = arvoLuku(-9, 9);
+            const c = arvoLuku(-15, 15);
+            const merkki = Math.random() < 0.5 ? '+' : '-';
+            
+            nayttoLauseke = `${muotoile(a, true)} · ${muotoile(b)} ${merkki} ${muotoile(c)}`;
+            oikeaVastaus = merkki === '+' ? (a * b + c) : (a * b - c);
+            
+        } else if (tyyppi === 2) {
+            // Tyyppi 2: a + b : c  tai  a - b : c (varmistetaan kokonaislukutulos)
+            const c = arvoLuku(-8, 8);
+            const osamaara = arvoLuku(-9, 9);
+            const b = c * osamaara; // Jaettava on aina tasan jaollinen
+            const a = arvoLuku(-20, 20);
+            const merkki = Math.random() < 0.5 ? '+' : '-';
+
+            nayttoLauseke = `${muotoile(a, true)} ${merkki} ${muotoile(b)} : ${muotoile(c)}`;
+            oikeaVastaus = merkki === '+' ? (a + osamaara) : (a - osamaara);
+
+        } else {
+            // Tyyppi 3: Kaikki neljä laskutoimitusta mukana: a · b + c : d
+            const a = arvoLuku(-7, 7);
+            const b = arvoLuku(-7, 7);
+            const d = arvoLuku(-6, 6);
+            const osamaara = arvoLuku(-7, 7);
+            const c = d * osamaara;
+            const merkki = Math.random() < 0.5 ? '+' : '-';
+
+            nayttoLauseke = `${muotoile(a, true)} · ${muotoile(b)} ${merkki} ${muotoile(c)} : ${muotoile(d)}`;
+            oikeaVastaus = merkki === '+' ? (a * b + osamaara) : (a * b - osamaara);
+        }
+
+        document.getElementById('lauseke').textContent = nayttoLauseke + ' =';
+    }
+
+    function tarkista() {
+        const syote = document.getElementById('vastaus').value;
+        const palauteEl = document.getElementById('palaute');
+
+        if (syote === '' || syote === '-') return;
+
+        if (parseInt(syote, 10) === oikeaVastaus) {
+            palauteEl.textContent = 'Oikein!';
+            palauteEl.className = 'palaute oikein';
+            setTimeout(uusiTehtava, 1200);
+        } else {
+            palauteEl.textContent = `Väärin. Yritä uudelleen!`;
+            palauteEl.className = 'palaute vaarin';
+            document.getElementById('vastaus').select();
+        }
+    }
+
+    document.getElementById('vastaus').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            tarkista();
+        }
+    });
+
+    uusiTehtava();
+</script>
+
+</body>
+</html>
